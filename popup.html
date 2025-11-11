@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>简易 TTS 朗读</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>简易 TTS 朗读</h1>
+      <button id="settingsBtn" class="icon-btn" title="设置">⚙️</button>
+    </div>
+
+    <div class="actions">
+      <button id="readPageBtn" class="btn btn-primary">
+        📄 阅读整个页面
+      </button>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="info">
+      <h3>💡 使用提示</h3>
+      <ul>
+        <li><strong>阅读选中文字</strong>：选中文字后右键点击"朗读所选文字"</li>
+        <li><strong>快捷键</strong>：<kbd>Ctrl+Shift+S</kbd> (Mac: <kbd>⌘+Shift+S</kbd>)</li>
+        <li><strong>阅读整页</strong>：点击上方按钮</li>
+      </ul>
+    </div>
+
+    <div class="footer">
+      <a href="#" id="openOptionsLink">打开设置页面</a>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
