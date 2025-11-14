@@ -10,28 +10,28 @@
   <div class="container">
     <div class="header">
       <h1>简易 TTS 朗读</h1>
-      <button id="settingsBtn" class="icon-btn" title="设置">⚙️</button>
+      <button id="settingsBtn" class="icon-btn" title="设置" aria-label="打开设置页面">⚙️</button>
     </div>
 
     <div class="actions">
-      <button id="readPageBtn" class="btn btn-primary">
+      <button id="readPageBtn" class="btn btn-primary" aria-label="阅读整个页面" role="button">
         📄 阅读整个页面
       </button>
     </div>
 
     <div class="divider"></div>
 
-    <div class="info">
+    <div class="info" role="region" aria-label="使用提示">
       <h3>💡 使用提示</h3>
       <ul>
         <li><strong>阅读选中文字</strong>：选中文字后右键点击"朗读所选文字"</li>
-        <li><strong>快捷键</strong>：<kbd>Ctrl+Shift+S</kbd> (Mac: <kbd>⌘+Shift+S</kbd>)</li>
+        <li><strong>快捷键</strong>：<kbd>Ctrl+Shift+R</kbd> (Mac: <kbd>⌘+Shift+R</kbd>)</li>
         <li><strong>阅读整页</strong>：点击上方按钮</li>
       </ul>
     </div>
 
     <div class="footer">
-      <a href="#" id="openOptionsLink">打开设置页面</a>
+      <a href="#" id="openOptionsLink" aria-label="打开 API Key 配置页面">打开设置页面</a>
     </div>
   </div>
 

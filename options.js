@@ -10,6 +10,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const testBtn = document.getElementById('testBtn');
   const statusMessage = document.getElementById('statusMessage');
   const welcomeBanner = document.getElementById('welcomeBanner');
+  const toggleApiKeyBtn = document.getElementById('toggleApiKey');
 
   // 加载现有配置
   loadConfig();
@@ -26,6 +27,21 @@ document.addEventListener('DOMContentLoaded', () => {
   // 测试配置
   testBtn.addEventListener('click', async () => {
     await testConfig();
+  });
+
+  // 切换 API Key 显示/隐藏
+  toggleApiKeyBtn.addEventListener('click', () => {
+    if (apiKeyInput.type === 'password') {
+      apiKeyInput.type = 'text';
+      toggleApiKeyBtn.textContent = '🙈';
+      toggleApiKeyBtn.title = '隐藏 API Key';
+      toggleApiKeyBtn.setAttribute('aria-pressed', 'true');
+    } else {
+      apiKeyInput.type = 'password';
+      toggleApiKeyBtn.textContent = '👁️';
+      toggleApiKeyBtn.title = '显示 API Key';
+      toggleApiKeyBtn.setAttribute('aria-pressed', 'false');
+    }
   });
 
   // 自动聚焦 API Key 输入框

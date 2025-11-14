@@ -243,7 +243,7 @@
         <p style="margin-top: 12px;"><strong>第三步：开始使用</strong></p>
         <ul>
           <li>📝 选中网页文字 → 右键 → "朗读所选文字"</li>
-          <li>⌨️ 或使用快捷键 <kbd style="background: white; padding: 2px 6px; border-radius: 3px; border: 1px solid #cbd5e1;">Ctrl+Shift+S</kbd></li>
+          <li>⌨️ 或使用快捷键 <kbd style="background: white; padding: 2px 6px; border-radius: 3px; border: 1px solid #cbd5e1;">Ctrl+Shift+R</kbd></li>
           <li>📄 点击扩展图标 → "阅读整个页面"</li>
         </ul>
 
@@ -252,17 +252,30 @@
 
       <div id="statusMessage" class="status-message hidden"></div>
 
-      <form id="configForm">
+      <form id="configForm" aria-label="TTS API 配置表单">
         <div class="form-group">
           <label for="apiKey">API Key *</label>
-          <input
-            type="password"
-            id="apiKey"
-            placeholder="请输入 MiniMax API Key"
-            required
-          >
+          <div style="position: relative;">
+            <input
+              type="password"
+              id="apiKey"
+              placeholder="请输入 MiniMax API Key"
+              required
+              aria-label="MiniMax API Key"
+              aria-required="true"
+              style="padding-right: 45px;"
+            >
+            <button
+              type="button"
+              id="toggleApiKey"
+              title="显示/隐藏 API Key"
+              aria-label="显示或隐藏 API Key"
+              aria-pressed="false"
+              style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; font-size: 18px; padding: 4px 8px; color: #6b7280;"
+            >👁️</button>
+          </div>
           <div class="help-text">
-            在 <a href="https://platform.minimaxi.com/user-center/basic-information/interface-key" target="_blank">MiniMax 控制台</a> 获取
+            在 <a href="https://platform.minimaxi.com/user-center/basic-information/interface-key" target="_blank" aria-label="在新窗口打开 MiniMax 控制台">MiniMax 控制台</a> 获取
           </div>
         </div>
 
@@ -273,14 +286,16 @@
             id="groupId"
             placeholder="请输入 Group ID"
             required
+            aria-label="MiniMax Group ID"
+            aria-required="true"
           >
           <div class="help-text">
             在 MiniMax 账户信息中查看
           </div>
         </div>
 
-        <button type="submit" class="btn btn-primary">保存设置</button>
-        <button type="button" id="testBtn" class="btn btn-secondary">测试配置</button>
+        <button type="submit" class="btn btn-primary" aria-label="保存 API 配置">保存设置</button>
+        <button type="button" id="testBtn" class="btn btn-secondary" aria-label="测试 API 配置是否正常工作">测试配置</button>
       </form>
     </div>
 
