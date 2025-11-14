@@ -171,6 +171,57 @@
       font-size: 12px;
       color: #6b7280;
     }
+
+    .welcome-banner {
+      background: linear-gradient(135deg, #e0e7ff 0%, #f3e8ff 100%);
+      border: 2px solid #818cf8;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 30px;
+      animation: slideIn 0.5s ease-out;
+    }
+
+    .welcome-banner h2 {
+      color: #4338ca;
+      font-size: 18px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .welcome-banner p {
+      color: #4338ca;
+      font-size: 14px;
+      line-height: 1.6;
+      margin-bottom: 8px;
+    }
+
+    .welcome-banner ul {
+      color: #4338ca;
+      font-size: 13px;
+      margin-left: 20px;
+      margin-top: 8px;
+    }
+
+    .welcome-banner ul li {
+      margin-bottom: 4px;
+    }
+
+    .welcome-banner .close-welcome {
+      background: #667eea;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      margin-top: 12px;
+    }
+
+    .welcome-banner .close-welcome:hover {
+      background: #5568d3;
+    }
   </style>
 </head>
 <body>
@@ -181,6 +232,24 @@
     </div>
 
     <div class="content">
+      <div id="welcomeBanner" class="welcome-banner hidden">
+        <h2>👋 欢迎使用简易 TTS 朗读</h2>
+        <p><strong>第一步：获取 API Key</strong></p>
+        <p>访问 <a href="https://platform.minimaxi.com/user-center/basic-information/interface-key" target="_blank" style="color: #667eea;">MiniMax 控制台</a> 获取您的 API Key 和 Group ID</p>
+
+        <p style="margin-top: 12px;"><strong>第二步：配置并测试</strong></p>
+        <p>在下方输入配置信息，然后点击"测试配置"确保正常工作</p>
+
+        <p style="margin-top: 12px;"><strong>第三步：开始使用</strong></p>
+        <ul>
+          <li>📝 选中网页文字 → 右键 → "朗读所选文字"</li>
+          <li>⌨️ 或使用快捷键 <kbd style="background: white; padding: 2px 6px; border-radius: 3px; border: 1px solid #cbd5e1;">Ctrl+Shift+S</kbd></li>
+          <li>📄 点击扩展图标 → "阅读整个页面"</li>
+        </ul>
+
+        <button class="close-welcome" onclick="document.getElementById('welcomeBanner').classList.add('hidden')">知道了</button>
+      </div>
+
       <div id="statusMessage" class="status-message hidden"></div>
 
       <form id="configForm">

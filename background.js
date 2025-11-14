@@ -10,7 +10,7 @@ importScripts('lib/api-client.js');
 let apiClient = null;
 
 // 初始化
-chrome.runtime.onInstalled.addListener(async () => {
+chrome.runtime.onInstalled.addListener(async (details) => {
   console.log('简易 TTS 朗读扩展已安装');
 
   // 创建右键菜单
@@ -34,6 +34,11 @@ chrome.runtime.onInstalled.addListener(async () => {
   // 初始化 API 客户端
   if (config && config.apiKey) {
     apiClient = new MinimaxAPIClient(config);
+  }
+
+  // 首次安装时打开欢迎页面
+  if (details.reason === 'install') {
+    chrome.runtime.openOptionsPage();
   }
 });
 
@@ -150,6 +155,43 @@ async function handleGenerateSpeech(text) {
 }
 
 /**
+ * 简单的文本分块函数（在 background 中使用）
+ * @param {string} text - 要分块的文本
+ * @param {number} maxLength - 最大长度
+ * @returns {Array<string>} - 文本块数组
+ */
+function chunkTextSimple(text, maxLength = 9000) {
+  if (text.length <= maxLength) {
+    return [text];
+  }
+
+  const chunks = [];
+  const sentences = text.split(/([。！？\.!?]+)/);
+  let currentChunk = '';
+
+  for (let i = 0; i < sentences.length; i++) {
+    const sentence = sentences[i];
+    if ((currentChunk + sentence).length > maxLength) {
+      if (currentChunk.length > 0) {
+        chunks.push(currentChunk.trim());
+        currentChunk = sentence;
+      } else {
+        chunks.push(sentence.slice(0, maxLength).trim());
+        currentChunk = sentence.slice(maxLength);
+      }
+    } else {
+      currentChunk += sentence;
+    }
+  }
+
+  if (currentChunk.length > 0) {
+    chunks.push(currentChunk.trim());
+  }
+
+  return chunks;
+}
+
+/**
  * 朗读文本
  * @param {string} text - 要朗读的文本
  * @param {number} tabId - 标签页 ID
@@ -160,27 +202,49 @@ async function readText(text, tabId) {
       throw new Error('文本为空');
     }
 
-    // 向 content script 发送开始播放的消息
-    chrome.tabs.sendMessage(tabId, {
-      action: 'showPlayer',
-      status: 'loading',
-      text: text.substring(0, 50) + '...'
-    });
+    // 检查文本长度，必要时分块
+    const chunks = chunkTextSimple(text);
+    const totalChunks = chunks.length;
 
-    // 生成语音
-    const result = await handleGenerateSpeech(text);
+    if (totalChunks > 1) {
+      console.log(`文本较长，已分为 ${totalChunks} 部分`);
+    }
 
-    if (result.success) {
-      // 向 content script 发送播放音频的消息
+    // 逐个处理文本块
+    for (let i = 0; i < totalChunks; i++) {
+      const chunk = chunks[i];
+      const partInfo = totalChunks > 1 ? ` (第 ${i + 1}/${totalChunks} 部分)` : '';
+
+      // 向 content script 发送开始播放的消息
       chrome.tabs.sendMessage(tabId, {
-        action: 'playAudio',
-        audioUrl: result.audioUrl
+        action: 'showPlayer',
+        status: 'loading',
+        text: `正在生成语音...${partInfo}`
       });
-    } else {
-      chrome.tabs.sendMessage(tabId, {
-        action: 'showError',
-        error: result.error
-      });
+
+      // 生成语音
+      const result = await handleGenerateSpeech(chunk);
+
+      if (result.success) {
+        // 向 content script 发送播放音频的消息
+        chrome.tabs.sendMessage(tabId, {
+          action: 'playAudio',
+          audioUrl: result.audioUrl
+        });
+
+        // 如果有多个块，等待当前块播放完成再播放下一个
+        if (i < totalChunks - 1) {
+          // TODO: 实现更好的队列机制
+          // 暂时等待一段时间（估算）
+          await new Promise(resolve => setTimeout(resolve, chunk.length * 100));
+        }
+      } else {
+        chrome.tabs.sendMessage(tabId, {
+          action: 'showError',
+          error: result.error
+        });
+        break; // 出错则停止处理后续块
+      }
     }
 
   } catch (error) {

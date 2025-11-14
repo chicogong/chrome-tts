@@ -9,9 +9,13 @@ document.addEventListener('DOMContentLoaded', () => {
   const groupIdInput = document.getElementById('groupId');
   const testBtn = document.getElementById('testBtn');
   const statusMessage = document.getElementById('statusMessage');
+  const welcomeBanner = document.getElementById('welcomeBanner');
 
   // 加载现有配置
   loadConfig();
+
+  // 检查是否首次使用
+  checkFirstTime();
 
   // 保存配置
   form.addEventListener('submit', async (e) => {
@@ -23,7 +27,32 @@ document.addEventListener('DOMContentLoaded', () => {
   testBtn.addEventListener('click', async () => {
     await testConfig();
   });
+
+  // 自动聚焦 API Key 输入框
+  apiKeyInput.focus();
 });
+
+/**
+ * 检查是否首次使用
+ */
+async function checkFirstTime() {
+  try {
+    const result = await chrome.storage.sync.get(['config', 'hasSeenWelcome']);
+
+    // 如果没有配置或者没有看过欢迎信息，显示欢迎横幅
+    if (!result.config || !result.config.apiKey || !result.hasSeenWelcome) {
+      const welcomeBanner = document.getElementById('welcomeBanner');
+      if (welcomeBanner) {
+        welcomeBanner.classList.remove('hidden');
+
+        // 标记已显示欢迎信息
+        await chrome.storage.sync.set({ hasSeenWelcome: true });
+      }
+    }
+  } catch (error) {
+    console.error('检查首次使用失败:', error);
+  }
+}
 
 /**
  * 加载配置

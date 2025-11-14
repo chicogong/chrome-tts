@@ -79,8 +79,16 @@ function createMiniPlayer() {
   miniPlayer.id = 'tts-mini-player';
   miniPlayer.innerHTML = `
     <div class="tts-player-content">
+      <div class="tts-player-icon">
+        <svg class="tts-spinner" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10" opacity="0.25"></circle>
+          <path d="M12 2 A10 10 0 0 1 22 12" stroke-linecap="round"></path>
+        </svg>
+        <span class="tts-icon-text">🔊</span>
+      </div>
       <div class="tts-player-status">准备播放...</div>
       <div class="tts-player-controls">
+        <button class="tts-btn tts-btn-cancel" title="取消" style="display:none;">✕</button>
         <button class="tts-btn tts-btn-pause" title="暂停">⏸</button>
         <button class="tts-btn tts-btn-resume" title="继续" style="display:none;">▶</button>
         <button class="tts-btn tts-btn-stop" title="停止">⏹</button>
@@ -112,7 +120,41 @@ function createMiniPlayer() {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 15px;
+      gap: 12px;
+    }
+
+    .tts-player-icon {
+      position: relative;
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .tts-spinner {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      display: none;
+    }
+
+    .tts-spinner.active {
+      display: block;
+      animation: tts-spin 1s linear infinite;
+    }
+
+    .tts-icon-text {
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    .tts-icon-text.hidden {
+      display: none;
+    }
+
+    @keyframes tts-spin {
+      from { transform: translate(-50%, -50%) rotate(0deg); }
+      to { transform: translate(-50%, -50%) rotate(360deg); }
     }
 
     .tts-player-status {
@@ -121,6 +163,7 @@ function createMiniPlayer() {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+      min-width: 0;
     }
 
     .tts-player-controls {
@@ -166,6 +209,11 @@ function createMiniPlayer() {
   document.body.appendChild(miniPlayer);
 
   // 绑定事件
+  miniPlayer.querySelector('.tts-btn-cancel').addEventListener('click', () => {
+    audioPlayer.stop();
+    hideMiniPlayer();
+  });
+
   miniPlayer.querySelector('.tts-btn-pause').addEventListener('click', () => {
     audioPlayer.pause();
   });
@@ -194,48 +242,76 @@ function updatePlayerUI(status, text) {
   if (!miniPlayer) return;
 
   const statusEl = miniPlayer.querySelector('.tts-player-status');
+  const spinner = miniPlayer.querySelector('.tts-spinner');
+  const iconText = miniPlayer.querySelector('.tts-icon-text');
+  const cancelBtn = miniPlayer.querySelector('.tts-btn-cancel');
   const pauseBtn = miniPlayer.querySelector('.tts-btn-pause');
   const resumeBtn = miniPlayer.querySelector('.tts-btn-resume');
+  const stopBtn = miniPlayer.querySelector('.tts-btn-stop');
 
   switch (status) {
     case 'loading':
       statusEl.textContent = '正在生成语音...';
-      statusEl.classList.add('tts-loading');
+      spinner.classList.add('active');
+      iconText.classList.add('hidden');
+      cancelBtn.style.display = 'flex';
       pauseBtn.style.display = 'none';
       resumeBtn.style.display = 'none';
+      stopBtn.style.display = 'none';
+
+      // 10秒后显示提示
+      setTimeout(() => {
+        if (spinner.classList.contains('active')) {
+          statusEl.textContent = '仍在处理中，请稍候...';
+        }
+      }, 10000);
       break;
 
     case 'playing':
       statusEl.textContent = '正在播放';
-      statusEl.classList.remove('tts-loading');
+      spinner.classList.remove('active');
+      iconText.classList.remove('hidden');
+      cancelBtn.style.display = 'none';
       pauseBtn.style.display = 'flex';
       resumeBtn.style.display = 'none';
+      stopBtn.style.display = 'flex';
       break;
 
     case 'paused':
       statusEl.textContent = '已暂停';
-      statusEl.classList.remove('tts-loading');
+      spinner.classList.remove('active');
+      iconText.classList.remove('hidden');
+      cancelBtn.style.display = 'none';
       pauseBtn.style.display = 'none';
       resumeBtn.style.display = 'flex';
+      stopBtn.style.display = 'flex';
       break;
 
     case 'ended':
       statusEl.textContent = '播放完成';
-      statusEl.classList.remove('tts-loading');
+      spinner.classList.remove('active');
+      iconText.classList.remove('hidden');
+      cancelBtn.style.display = 'none';
       pauseBtn.style.display = 'none';
       resumeBtn.style.display = 'none';
+      stopBtn.style.display = 'none';
       break;
 
     case 'error':
-      statusEl.textContent = '播放出错';
-      statusEl.classList.remove('tts-loading');
+      statusEl.textContent = text || '播放出错';
+      spinner.classList.remove('active');
+      iconText.classList.remove('hidden');
+      cancelBtn.style.display = 'none';
       pauseBtn.style.display = 'none';
       resumeBtn.style.display = 'none';
+      stopBtn.style.display = 'none';
       break;
 
     default:
       if (text) {
         statusEl.textContent = text;
+        spinner.classList.remove('active');
+        iconText.classList.remove('hidden');
       }
   }
 }
@@ -259,8 +335,57 @@ async function playAudio(audioUrl) {
  * @param {string} errorMessage - 错误消息
  */
 function showError(errorMessage) {
-  showMiniPlayer('error', errorMessage);
-  setTimeout(() => hideMiniPlayer(), 3000);
+  // 将技术错误转换为用户友好的消息
+  let friendlyMessage = errorMessage;
+  let showRetry = false;
+  let showSettings = false;
+
+  if (errorMessage.includes('API Key') || errorMessage.includes('配置')) {
+    friendlyMessage = '⚠️ 请先配置 API Key';
+    showSettings = true;
+  } else if (errorMessage.includes('网络') || errorMessage.includes('超时') || errorMessage.includes('timeout')) {
+    friendlyMessage = '🌐 网络连接失败';
+    showRetry = true;
+  } else if (errorMessage.includes('字符') || errorMessage.includes('长度')) {
+    friendlyMessage = '📝 文本太长，请选择较短的内容';
+  } else if (errorMessage.includes('格式')) {
+    friendlyMessage = '❌ API Key 格式不正确';
+    showSettings = true;
+  } else {
+    friendlyMessage = '❌ ' + errorMessage;
+    showRetry = true;
+  }
+
+  showMiniPlayer('error', friendlyMessage);
+
+  // 显示错误不自动消失，需要用户手动关闭
+  // 但添加重试或设置按钮
+  if (showRetry || showSettings) {
+    const controls = miniPlayer.querySelector('.tts-player-controls');
+    controls.innerHTML = showSettings
+      ? '<button class="tts-btn tts-btn-settings" title="打开设置">⚙️</button><button class="tts-btn tts-btn-close" title="关闭">✕</button>'
+      : '<button class="tts-btn tts-btn-retry" title="重试">🔄</button><button class="tts-btn tts-btn-close" title="关闭">✕</button>';
+
+    // 重新绑定关闭按钮
+    miniPlayer.querySelector('.tts-btn-close').addEventListener('click', () => {
+      hideMiniPlayer();
+    });
+
+    // 绑定设置按钮
+    if (showSettings) {
+      miniPlayer.querySelector('.tts-btn-settings').addEventListener('click', () => {
+        chrome.runtime.openOptionsPage();
+      });
+    }
+
+    // 绑定重试按钮 (暂时只关闭，实际重试需要记录上次操作)
+    if (showRetry) {
+      miniPlayer.querySelector('.tts-btn-retry').addEventListener('click', () => {
+        hideMiniPlayer();
+        // TODO: 实现重试逻辑
+      });
+    }
+  }
 }
 
 // 页面加载完成后初始化

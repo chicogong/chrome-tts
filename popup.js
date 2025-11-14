@@ -22,8 +22,8 @@ document.addEventListener('DOMContentLoaded', () => {
         showNotification(response.error, 'error');
       } else {
         showNotification('开始朗读页面内容', 'success');
-        // 2秒后关闭弹窗
-        setTimeout(() => window.close(), 2000);
+        // 5秒后关闭弹窗（给用户更多时间查看反馈）
+        setTimeout(() => window.close(), 5000);
       }
     } catch (error) {
       console.error('Error:', error);
