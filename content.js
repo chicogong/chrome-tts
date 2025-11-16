@@ -3,7 +3,30 @@
  * 在页面中显示迷你播放器并处理播放控制
  */
 
-// 全局音频播放器
+// ==================== 常量定义 ====================
+const PLAYER_ID = 'tts-mini-player';
+const AUTO_HIDE_DELAY = 2000; // 播放完成后自动隐藏延迟（毫秒）
+const LOADING_TIMEOUT_WARNING = 10000; // 10秒后显示"仍在处理"提示
+
+const PLAYER_STATUS = {
+  IDLE: 'idle',
+  LOADING: 'loading',
+  PLAYING: 'playing',
+  PAUSED: 'paused',
+  ENDED: 'ended',
+  ERROR: 'error'
+};
+
+const STATUS_TEXT = {
+  [PLAYER_STATUS.IDLE]: '准备播放...',
+  [PLAYER_STATUS.LOADING]: '正在生成语音...',
+  [PLAYER_STATUS.PLAYING]: '正在播放',
+  [PLAYER_STATUS.PAUSED]: '已暂停',
+  [PLAYER_STATUS.ENDED]: '播放完成',
+  [PLAYER_STATUS.ERROR]: '播放出错'
+};
+
+// ==================== 全局状态 ====================
 let audioPlayer = null;
 let miniPlayer = null;
 
@@ -13,14 +36,14 @@ function init() {
     audioPlayer = new AudioPlayer();
 
     // 监听音频事件
-    audioPlayer.on('play', () => updatePlayerUI('playing'));
-    audioPlayer.on('pause', () => updatePlayerUI('paused'));
+    audioPlayer.on('play', () => updatePlayerUI(PLAYER_STATUS.PLAYING));
+    audioPlayer.on('pause', () => updatePlayerUI(PLAYER_STATUS.PAUSED));
     audioPlayer.on('ended', () => {
-      updatePlayerUI('ended');
-      setTimeout(() => hideMiniPlayer(), 2000);
+      updatePlayerUI(PLAYER_STATUS.ENDED);
+      setTimeout(() => hideMiniPlayer(), AUTO_HIDE_DELAY);
     });
     audioPlayer.on('error', (error) => {
-      updatePlayerUI('error');
+      updatePlayerUI(PLAYER_STATUS.ERROR);
       console.error('音频播放错误:', error);
     });
   }
@@ -53,7 +76,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
  * @param {string} status - 状态
  * @param {string} text - 显示的文本
  */
-function showMiniPlayer(status = 'idle', text = '') {
+function showMiniPlayer(status = PLAYER_STATUS.IDLE, text = '') {
   if (!miniPlayer) {
     createMiniPlayer();
   }
@@ -76,7 +99,7 @@ function hideMiniPlayer() {
  */
 function createMiniPlayer() {
   miniPlayer = document.createElement('div');
-  miniPlayer.id = 'tts-mini-player';
+  miniPlayer.id = PLAYER_ID;
   miniPlayer.innerHTML = `
     <div class="tts-player-content">
       <div class="tts-player-icon">
@@ -249,70 +272,41 @@ function updatePlayerUI(status, text) {
   const resumeBtn = miniPlayer.querySelector('.tts-btn-resume');
   const stopBtn = miniPlayer.querySelector('.tts-btn-stop');
 
-  switch (status) {
-    case 'loading':
-      statusEl.textContent = '正在生成语音...';
-      spinner.classList.add('active');
-      iconText.classList.add('hidden');
-      cancelBtn.style.display = 'flex';
-      pauseBtn.style.display = 'none';
-      resumeBtn.style.display = 'none';
-      stopBtn.style.display = 'none';
+  // 按钮可见性配置
+  const buttonVisibility = {
+    [PLAYER_STATUS.LOADING]: { cancel: true, pause: false, resume: false, stop: false },
+    [PLAYER_STATUS.PLAYING]: { cancel: false, pause: true, resume: false, stop: true },
+    [PLAYER_STATUS.PAUSED]: { cancel: false, pause: false, resume: true, stop: true },
+    [PLAYER_STATUS.ENDED]: { cancel: false, pause: false, resume: false, stop: false },
+    [PLAYER_STATUS.ERROR]: { cancel: false, pause: false, resume: false, stop: false }
+  };
 
-      // 10秒后显示提示
-      setTimeout(() => {
-        if (spinner.classList.contains('active')) {
-          statusEl.textContent = '仍在处理中，请稍候...';
-        }
-      }, 10000);
-      break;
+  // 更新状态文本
+  statusEl.textContent = text || STATUS_TEXT[status] || STATUS_TEXT[PLAYER_STATUS.IDLE];
 
-    case 'playing':
-      statusEl.textContent = '正在播放';
-      spinner.classList.remove('active');
-      iconText.classList.remove('hidden');
-      cancelBtn.style.display = 'none';
-      pauseBtn.style.display = 'flex';
-      resumeBtn.style.display = 'none';
-      stopBtn.style.display = 'flex';
-      break;
+  // 更新加载动画
+  if (status === PLAYER_STATUS.LOADING) {
+    spinner.classList.add('active');
+    iconText.classList.add('hidden');
 
-    case 'paused':
-      statusEl.textContent = '已暂停';
-      spinner.classList.remove('active');
-      iconText.classList.remove('hidden');
-      cancelBtn.style.display = 'none';
-      pauseBtn.style.display = 'none';
-      resumeBtn.style.display = 'flex';
-      stopBtn.style.display = 'flex';
-      break;
-
-    case 'ended':
-      statusEl.textContent = '播放完成';
-      spinner.classList.remove('active');
-      iconText.classList.remove('hidden');
-      cancelBtn.style.display = 'none';
-      pauseBtn.style.display = 'none';
-      resumeBtn.style.display = 'none';
-      stopBtn.style.display = 'none';
-      break;
-
-    case 'error':
-      statusEl.textContent = text || '播放出错';
-      spinner.classList.remove('active');
-      iconText.classList.remove('hidden');
-      cancelBtn.style.display = 'none';
-      pauseBtn.style.display = 'none';
-      resumeBtn.style.display = 'none';
-      stopBtn.style.display = 'none';
-      break;
-
-    default:
-      if (text) {
-        statusEl.textContent = text;
-        spinner.classList.remove('active');
-        iconText.classList.remove('hidden');
+    // 10秒后显示额外提示
+    setTimeout(() => {
+      if (spinner.classList.contains('active')) {
+        statusEl.textContent = '仍在处理中，请稍候...';
       }
+    }, LOADING_TIMEOUT_WARNING);
+  } else {
+    spinner.classList.remove('active');
+    iconText.classList.remove('hidden');
+  }
+
+  // 更新按钮可见性
+  const visibility = buttonVisibility[status];
+  if (visibility) {
+    cancelBtn.style.display = visibility.cancel ? 'flex' : 'none';
+    pauseBtn.style.display = visibility.pause ? 'flex' : 'none';
+    resumeBtn.style.display = visibility.resume ? 'flex' : 'none';
+    stopBtn.style.display = visibility.stop ? 'flex' : 'none';
   }
 }
 
@@ -323,7 +317,7 @@ function updatePlayerUI(status, text) {
 async function playAudio(audioUrl) {
   try {
     await audioPlayer.play(audioUrl);
-    updatePlayerUI('playing');
+    updatePlayerUI(PLAYER_STATUS.PLAYING);
   } catch (error) {
     console.error('播放失败:', error);
     showError(error.message);
@@ -356,7 +350,7 @@ function showError(errorMessage) {
     showRetry = true;
   }
 
-  showMiniPlayer('error', friendlyMessage);
+  showMiniPlayer(PLAYER_STATUS.ERROR, friendlyMessage);
 
   // 显示错误不自动消失，需要用户手动关闭
   // 但添加重试或设置按钮

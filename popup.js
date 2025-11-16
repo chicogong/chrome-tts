@@ -3,6 +3,18 @@
  * 极简弹窗逻辑
  */
 
+// ==================== 常量定义 ====================
+const POPUP_CLOSE_DELAY = 5000; // 成功后关闭弹窗延迟（毫秒）
+const NOTIFICATION_DURATION = 3000; // 通知显示时长（毫秒）
+
+const UI_TEXT = {
+  READ_PAGE: '📄 阅读整个页面',
+  PROCESSING: '⏳ 正在处理...',
+  SUCCESS: '开始朗读页面内容',
+  NO_CONFIG: '⚠️ 请先配置 API Key'
+};
+
+// ==================== 初始化 ====================
 document.addEventListener('DOMContentLoaded', () => {
   const readPageBtn = document.getElementById('readPageBtn');
   const settingsBtn = document.getElementById('settingsBtn');
@@ -11,26 +23,23 @@ document.addEventListener('DOMContentLoaded', () => {
   // 阅读整个页面
   readPageBtn.addEventListener('click', async () => {
     try {
-      readPageBtn.disabled = true;
-      readPageBtn.textContent = '⏳ 正在处理...';
+      setButtonState(readPageBtn, true, UI_TEXT.PROCESSING);
 
       const response = await chrome.runtime.sendMessage({
         action: 'readPageContent'
       });
 
-      if (response && response.error) {
+      if (response?.error) {
         showNotification(response.error, 'error');
       } else {
-        showNotification('开始朗读页面内容', 'success');
-        // 5秒后关闭弹窗（给用户更多时间查看反馈）
-        setTimeout(() => window.close(), 5000);
+        showNotification(UI_TEXT.SUCCESS, 'success');
+        setTimeout(() => window.close(), POPUP_CLOSE_DELAY);
       }
     } catch (error) {
       console.error('Error:', error);
       showNotification('操作失败: ' + error.message, 'error');
     } finally {
-      readPageBtn.disabled = false;
-      readPageBtn.textContent = '📄 阅读整个页面';
+      setButtonState(readPageBtn, false, UI_TEXT.READ_PAGE);
     }
   });
 
@@ -49,14 +58,27 @@ document.addEventListener('DOMContentLoaded', () => {
   checkConfiguration();
 });
 
+// ==================== 辅助函数 ====================
+
+/**
+ * 设置按钮状态
+ * @param {HTMLButtonElement} button - 按钮元素
+ * @param {boolean} disabled - 是否禁用
+ * @param {string} text - 按钮文本
+ */
+function setButtonState(button, disabled, text) {
+  button.disabled = disabled;
+  button.textContent = text;
+}
+
 /**
  * 检查配置状态
  */
 async function checkConfiguration() {
   const config = await chrome.runtime.sendMessage({ action: 'getConfig' });
 
-  if (!config || !config.apiKey) {
-    showNotification('⚠️ 请先配置 API Key', 'warning');
+  if (!config?.apiKey) {
+    showNotification(UI_TEXT.NO_CONFIG, 'warning');
   }
 }
 
@@ -75,5 +97,5 @@ function showNotification(message, type = 'info') {
 
   setTimeout(() => {
     notification.remove();
-  }, 3000);
+  }, NOTIFICATION_DURATION);
 }

@@ -6,7 +6,11 @@
 // 导入 API 客户端（注意：Service Worker 需要用 importScripts）
 importScripts('lib/api-client.js');
 
-// 全局 API 客户端实例
+// ==================== 常量定义 ====================
+const MAX_CHUNK_LENGTH = 9000;
+const CHUNK_DELAY_MS = 100; // 每字符估算延迟（毫秒）
+
+// ==================== 全局状态 ====================
 let apiClient = null;
 
 // 初始化
@@ -160,7 +164,7 @@ async function handleGenerateSpeech(text) {
  * @param {number} maxLength - 最大长度
  * @returns {Array<string>} - 文本块数组
  */
-function chunkTextSimple(text, maxLength = 9000) {
+function chunkTextSimple(text, maxLength = MAX_CHUNK_LENGTH) {
   if (text.length <= maxLength) {
     return [text];
   }
@@ -234,9 +238,9 @@ async function readText(text, tabId) {
 
         // 如果有多个块，等待当前块播放完成再播放下一个
         if (i < totalChunks - 1) {
-          // TODO: 实现更好的队列机制
-          // 暂时等待一段时间（估算）
-          await new Promise(resolve => setTimeout(resolve, chunk.length * 100));
+          // 估算播放时间（每字符 100ms）
+          const estimatedDuration = chunk.length * CHUNK_DELAY_MS;
+          await new Promise(resolve => setTimeout(resolve, estimatedDuration));
         }
       } else {
         chrome.tabs.sendMessage(tabId, {

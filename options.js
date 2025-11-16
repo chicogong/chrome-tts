@@ -3,6 +3,29 @@
  * 配置页面逻辑
  */
 
+// ==================== 常量定义 ====================
+const API_KEY_PREFIX = 'eyJ'; // MiniMax API Key 前缀
+const TEST_TEXT = '这是一个测试';
+const STATUS_AUTO_HIDE_DELAY = 3000; // 状态消息自动隐藏延迟（毫秒）
+
+const UI_TEXT = {
+  TEST_BUTTON: '测试配置',
+  TEST_BUTTON_LOADING: '⏳ 测试中...',
+  SAVE_SUCCESS: '✅ 配置保存成功！',
+  TEST_SUCCESS: '✅ 配置测试成功！API 连接正常',
+  ERROR_EMPTY_FIELDS: '请填写所有必填项',
+  ERROR_INVALID_API_KEY: `API Key 格式不正确，应该以 ${API_KEY_PREFIX} 开头`,
+  ERROR_NO_CONFIG: '请先填写配置信息',
+  TOGGLE_SHOW: '显示 API Key',
+  TOGGLE_HIDE: '隐藏 API Key'
+};
+
+const TOGGLE_ICON = {
+  SHOW: '👁️',
+  HIDE: '🙈'
+};
+
+// ==================== 初始化 ====================
 document.addEventListener('DOMContentLoaded', () => {
   const form = document.getElementById('configForm');
   const apiKeyInput = document.getElementById('apiKey');
@@ -31,17 +54,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 切换 API Key 显示/隐藏
   toggleApiKeyBtn.addEventListener('click', () => {
-    if (apiKeyInput.type === 'password') {
-      apiKeyInput.type = 'text';
-      toggleApiKeyBtn.textContent = '🙈';
-      toggleApiKeyBtn.title = '隐藏 API Key';
-      toggleApiKeyBtn.setAttribute('aria-pressed', 'true');
-    } else {
-      apiKeyInput.type = 'password';
-      toggleApiKeyBtn.textContent = '👁️';
-      toggleApiKeyBtn.title = '显示 API Key';
-      toggleApiKeyBtn.setAttribute('aria-pressed', 'false');
-    }
+    const isPassword = apiKeyInput.type === 'password';
+    apiKeyInput.type = isPassword ? 'text' : 'password';
+    toggleApiKeyBtn.textContent = isPassword ? TOGGLE_ICON.HIDE : TOGGLE_ICON.SHOW;
+    toggleApiKeyBtn.title = isPassword ? UI_TEXT.TOGGLE_HIDE : UI_TEXT.TOGGLE_SHOW;
+    toggleApiKeyBtn.setAttribute('aria-pressed', isPassword ? 'true' : 'false');
   });
 
   // 自动聚焦 API Key 输入框
@@ -94,29 +111,24 @@ async function saveConfig() {
 
   // 验证输入
   if (!apiKey || !groupId) {
-    showStatus('请填写所有必填项', 'error');
+    showStatus(UI_TEXT.ERROR_EMPTY_FIELDS, 'error');
     return;
   }
 
   // 验证 API Key 格式
-  if (!apiKey.startsWith('eyJ')) {
-    showStatus('API Key 格式不正确，应该以 eyJ 开头', 'error');
+  if (!apiKey.startsWith(API_KEY_PREFIX)) {
+    showStatus(UI_TEXT.ERROR_INVALID_API_KEY, 'error');
     return;
   }
 
   try {
     // 保存到 storage
     await chrome.storage.sync.set({
-      config: {
-        apiKey,
-        groupId
-      }
+      config: { apiKey, groupId }
     });
 
-    showStatus('✅ 配置保存成功！', 'success');
-
-    // 3秒后清除消息
-    setTimeout(() => hideStatus(), 3000);
+    showStatus(UI_TEXT.SAVE_SUCCESS, 'success');
+    setTimeout(() => hideStatus(), STATUS_AUTO_HIDE_DELAY);
 
   } catch (error) {
     console.error('保存配置失败:', error);
@@ -132,22 +144,23 @@ async function testConfig() {
   const groupId = document.getElementById('groupId').value.trim();
 
   if (!apiKey || !groupId) {
-    showStatus('请先填写配置信息', 'error');
+    showStatus(UI_TEXT.ERROR_NO_CONFIG, 'error');
     return;
   }
 
+  const testBtn = document.getElementById('testBtn');
+
   try {
-    testBtn.disabled = true;
-    testBtn.textContent = '⏳ 测试中...';
+    setButtonState(testBtn, true, UI_TEXT.TEST_BUTTON_LOADING);
 
     // 发送测试请求给 background
     const response = await chrome.runtime.sendMessage({
       action: 'generateSpeech',
-      text: '这是一个测试'
+      text: TEST_TEXT
     });
 
     if (response.success) {
-      showStatus('✅ 配置测试成功！API 连接正常', 'success');
+      showStatus(UI_TEXT.TEST_SUCCESS, 'success');
     } else {
       showStatus('❌ 配置测试失败: ' + response.error, 'error');
     }
@@ -156,9 +169,19 @@ async function testConfig() {
     console.error('测试失败:', error);
     showStatus('❌ 测试失败: ' + error.message, 'error');
   } finally {
-    testBtn.disabled = false;
-    testBtn.textContent = '测试配置';
+    setButtonState(testBtn, false, UI_TEXT.TEST_BUTTON);
   }
+}
+
+/**
+ * 设置按钮状态
+ * @param {HTMLButtonElement} button - 按钮元素
+ * @param {boolean} disabled - 是否禁用
+ * @param {string} text - 按钮文本
+ */
+function setButtonState(button, disabled, text) {
+  button.disabled = disabled;
+  button.textContent = text;
 }
 
 /**
